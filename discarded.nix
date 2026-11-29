@@ -1,8 +1,9 @@
 {
+  ### discarded cause it was slowing development cause of all the downloading
   description = "Whatsapp Bot that updates blogs";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "path:/etc/nixos"; # better to fix thislter
   };
 
   outputs =
@@ -26,12 +27,6 @@
 
           allowUnfree = true;
           packages = with pkgs; [
-            python314Packages.fastapi
-            python314Packages.requests
-            # python314Packages.httpx
-            # python314Packages.pytest
-            # python314Packages.uvicorn
-            python314Packages.uv
             ngrok
           ];
 

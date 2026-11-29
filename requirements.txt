@@ -1,0 +1,6 @@
+fastapi
+requests
+cryptography
+uv
+uvicorn
+python-multipart
