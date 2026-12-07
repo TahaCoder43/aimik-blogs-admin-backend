@@ -2,3 +2,5 @@ password
 .venv
 __pycache__
 .env
+keys
+

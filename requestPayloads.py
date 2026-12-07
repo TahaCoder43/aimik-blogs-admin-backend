@@ -17,3 +17,4 @@ class EditPayload(BaseModel):
     description: Optional[str] = None
     tags: List[str] = []
     thumbnail: Optional[UploadFile] = None
+    thumbnail_alt: Optional[str] = None

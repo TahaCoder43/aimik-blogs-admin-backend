@@ -4,3 +4,4 @@ cryptography
 uv
 uvicorn
 python-multipart
+python-frontmatter
