@@ -1,5 +1,9 @@
 import base64
+from functools import reduce
 import os
+import re
+
+from fastapi.responses import JSONResponse
 from requestPayloads import EditPayload
 import subprocess
 
@@ -106,24 +110,95 @@ async def edit_card(payload: Annotated[EditPayload, Form()]):
     # TODO Might wan to validate and type this route this or nahhh
     return {"blog_id": payload.blog_id, **blog_frontmatter.to_dict(), }
 
-# Git commit and push blogs and there imgs
+# TODO for some reason not stopping here, debug it
+def no_change_made(path: str, files: List[str]) -> bool:
+    result = subprocess.run("git status -s".split(" "), cwd=path, stdout=subprocess.PIPE)
+
+    stdout = result.stdout.decode()
+    if stdout == "":
+        return True
+
+    exts = reduce(lambda regex, file: regex + "|" + file, files)
+    regex = fr""".({exts})("|')?"""
+    match = re.search(regex, result.stdout.decode())
+    logger.info("Regex to check if change has been made: " + regex)
+    logger.info("matched against: " + result.stdout.decode())
+    return match is None
+
+## perhaps would have been better to match the error against the commmands but whatever
+def is_allowed_error(error: str) -> bool:
+    allowed_patterns = [
+        r"fatal: pathspec.*did not match any files",
+        r"Identity added",
+        re.compile("remote: Resolving deltas: 100%.*\nTo github.com:", re.MULTILINE)
+    ]
+    for allowed_pattern in allowed_patterns:
+        matched = re.search(allowed_pattern, error)
+        if matched:
+            return True
+    return False
+
+
+def sh_run(commands: List[str], cwd: str) -> Annotated[bool, "Succeed"]:
+    for command in commands:
+        splitted = re.split(r"(?<!\\)\s", command)
+        splitted = list(map(lambda word: word.replace("\\ ", " "), splitted))
+        print("SPLIT COMMAND: ", splitted)
+        result = subprocess.run(splitted, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        if result.stderr and not is_allowed_error(str(result.stderr)) and command != "git push":
+            logger.error(f"Failed line: '{command}', error '{str(result.stderr)}'")
+            return False
+        print("COMMAND: " + command)
+        print("OUTPUT : " + result.stdout.decode())
+        print("ERROR : " + result.stderr.decode())
+    return True
+
+# TOOD Test see next in readme
 @router.post("/publish")
 async def publish():
     commands = [
-        "git add *md *mdx",
-        "git commit -m Aimik admin publishing commit"
-        "git push"
+        "git add *md",
+        "git add *mdx",
+        r"git commit -m Aimik\ admin\ publishing\ commit",
+        "ssh-add ../keys/blogs-publishing-key",
+        "git pull --no-edit -X theirs",
+        "git push",
     ]
 
-    # TODO Add Deploy key, and you might need two seperate keys, one for images and one for blogs
-    if not os.path.exists("./publishing-key"):
-        logger.error(f"./publishing-key does not exist")
+    add_images_commands = [
+        "git add *png",
+        "git add *jpeg",
+        "git add *jpg",
+        "git add *webp",
+        r"git commit -m Aimik\ admin\ publishing\ commit",
+        "ssh-add ../keys/images-publishing-key",
+        "git pull --no-edit -X theirs",
+        "git push",
+    ]
+
+    if no_change_made("./blogs/", ["md", "mdx"]):
+# TOOD Find out if this is the right status code
+        return JSONResponse({"did_update": False})
+
+    if not no_change_made("./blog-images/", ["png", "jpg", "jpeg", "webp"]):
+        if not os.path.exists("./keys/images-publishing-key"):
+            logger.error("./keys/images-publishing-key does not exist")
+            return Response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+        success = sh_run(add_images_commands, "./blog-images/")
+        if not success:
+            return Response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        
+
+    if not os.path.exists("./keys/blogs-publishing-key"):
+        logger.error("./keys/blogs-publishing-key does not exist")
         return Response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-    for command in commands:
-        result = subprocess.run(["git add *md *mdx"], cwd="./blogs/")
-        result = subprocess.run([""], cwd="./blogs/")
-        if result.stderr:
-            logger.error(f"Failed line: '{command}', error '{result.stderr}'")
-            return Response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    succeed = sh_run(commands, "./blogs/")
+
+    if not succeed:
+        return Response(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    return JSONResponse({"did_update": True})
 

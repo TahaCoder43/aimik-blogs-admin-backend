@@ -21,3 +21,9 @@ Options
 2. clear unused images after every 10 edit-card operations or something
 
 Evaluate which one is more performant
+
+## TODO
+
+test if pushing stdin is getting ignored, and see if the pushing blogs also work
+then also update submodules inside aimik-website
+then you can start working on adding blogs
