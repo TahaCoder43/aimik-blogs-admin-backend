@@ -1,9 +1,0 @@
-[submodule "blogs"]
-	path = blogs
-	url = git@github.com:TahaCoder43/aimik-blogs
-[submodule "blog-images"]
-	path = blog-images
-	url = git@github.com:TahaCoder43/aimik-blog-images.git
-[submodule "website-repo"]
-	path = website-repo
-	url = git@github.com:TahaCoder43/aimik-website.git
