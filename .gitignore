@@ -3,4 +3,6 @@ password
 __pycache__
 .env
 keys
-
+blogs
+blog-images
+website-repo

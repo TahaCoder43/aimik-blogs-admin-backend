@@ -4,7 +4,11 @@ import logging
 logger = logging.getLogger("uvicorn")
 
 session_tokens = []
-BLOGS_PATH = "./blogs"
+
+WEBSITE_PATH = "./website-repo"
+BLOGS_PATH = f"{WEBSITE_PATH}/src/content/blog"
+BLOG_IMAGES_PATH = f"{WEBSITE_PATH}/public/blog"
+KEYS_PATH = "./keys"
 
 def get_dot_env() -> Dict[str, str]:
     env: Dict[str, str] = {}
